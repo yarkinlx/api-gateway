@@ -1,34 +1,41 @@
 package org.example.apigateway.controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
 @RestController
 public class FallbackController {
 
-    @GetMapping("/fallback/user-service")
-    public Mono<ResponseEntity<Map<String, String>>> userServiceFallback() {
-        return Mono.just(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(createFallbackResponse("User Service is temporarily unavailable")));
+    private static final Logger logger = LoggerFactory.getLogger(FallbackController.class);
+
+    @GetMapping("/userServiceFallback")
+    public ResponseEntity<Map<String, Object>> userServiceFallback() {
+        logger.warn("Circuit Breaker Fallback activated for User Service");
+        return createFallbackResponse("User Service is temporarily unavailable - Circuit Breaker activated");
     }
 
-    @GetMapping("/fallback/notification-service")
-    public Mono<ResponseEntity<Map<String, String>>> notificationServiceFallback() {
-        return Mono.just(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(createFallbackResponse("Notification Service is temporarily unavailable")));
+    @GetMapping("/notificationServiceFallback")
+    public ResponseEntity<Map<String, Object>> notificationServiceFallback() {
+        logger.warn("Circuit Breaker Fallback activated for Notification Service");
+        return createFallbackResponse("Notification Service is temporarily unavailable - Circuit Breaker activated");
     }
 
-    private Map<String, String> createFallbackResponse(String message) {
-        Map<String, String> response = new HashMap<>();
+    private ResponseEntity<Map<String, Object>> createFallbackResponse(String message) {
+        Map<String, Object> response = new HashMap<>();
         response.put("message", message);
-        response.put("status", "SERVICE_UNAVAILABLE");
-        response.put("timestamp", java.time.LocalDateTime.now().toString());
-        return response;
+        response.put("status", HttpStatus.SERVICE_UNAVAILABLE.value());
+        response.put("timestamp", LocalDateTime.now().toString());
+        response.put("success", false);
+        response.put("circuitBreaker", true);
+
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
     }
 }
